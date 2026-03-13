@@ -1,34 +1,41 @@
 import { Injectable } from '@nestjs/common';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
-import { Product } from './entities/product.entity';
-import { product } from '../interfaces/product.interface';
+import { PrismaService } from '../prisma/prisma.service';
+
 @Injectable()
 export class ProductsService {
-  private products:product[] = [];
-  private idCounter = 1;
+  constructor(private readonly prisma: PrismaService) {}
+
   create(dto: CreateProductDto) {
-    const product = {id: this.idCounter++,...dto};
-    this.products.push(product);
-    return product;
+    return this.prisma.product.create({
+      data: dto,
+    });
   }
 
   findAll() {
-    return this.products;
+    return this.prisma.product.findMany({
+      include: { Comprador: true },
+    });
   }
 
   findOne(id: number) {
-    return this.products.find(p => p.id === id);
+    return this.prisma.product.findUnique({
+      where: { id },
+      include: { Comprador: true },
+    });
   }
 
   update(id: number, dto: UpdateProductDto) {
-    const index = this.products.findIndex(p => p.id === id);
-    this.products[index] = {...this.products[index],...dto};
-    return this.products[index];
+    return this.prisma.product.update({
+      where: { id },
+      data: dto,
+    });
   }
 
   remove(id: number) {
-    this.products = this.products.filter(p => p.id != id);
-    return {delete : true};
+    return this.prisma.product.delete({
+      where: { id },
+    });
   }
 }

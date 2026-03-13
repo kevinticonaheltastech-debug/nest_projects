@@ -1,98 +1,374 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# CRUD con NestJS + Prisma + PostgreSQL
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Documentación del proceso para implementar un CRUD completo con NestJS, Prisma y PostgreSQL, con los recursos `usuarios` y `products` relacionados entre sí.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
+## Requisitos previos
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
+- Node.js v18+
+- PostgreSQL instalado y corriendo
+- NestJS CLI instalado
 
 ```bash
-$ npm install
+npm install -g @nestjs/cli
 ```
 
-## Compile and run the project
+---
+
+## 1. Crear el proyecto NestJS
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+nest new nombre-proyecto
+cd nombre-proyecto
 ```
 
-## Run tests
+---
+
+## 2. Generar los recursos
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+nest g resource usuarios --no-spec
+nest g resource products --no-spec
 ```
 
-## Deployment
+Seleccionar **REST API** y **Yes** para generar los puntos de entrada CRUD.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+---
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## 3. Instalar Prisma
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm install prisma@5 @prisma/client@5
+npx prisma init
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Esto genera:
+```
+prisma/
+  schema.prisma
+.env
+```
 
-## Resources
+---
 
-Check out a few resources that may come in handy when working with NestJS:
+## 4. Configurar la base de datos
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+En `.env`:
 
-## Support
+```env
+DATABASE_URL="postgresql://usuario:contraseña@localhost:5432/nombre_db"
+```
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+---
 
-## Stay in touch
+## 5. Definir las interfaces
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+```typescript
+// src/interfaces/user.interface.ts
+import { Product } from "./product.interface";
 
-## License
+export interface User {
+  id: number;
+  name: string;
+  age: number;
+  email: string;
+  products?: Product[];
+}
+```
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+```typescript
+// src/interfaces/product.interface.ts
+import { User } from "./user.interface";
+
+export interface Product {
+  id: number;
+  name: string;
+  price: number;
+  descripcion: string;
+  compradorId: number;
+  Comprador: User;
+}
+```
+
+---
+
+## 6. Configurar el schema de Prisma
+
+En `prisma/schema.prisma`:
+
+```prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id          Int    @id @default(autoincrement())
+  name        String
+  price       Float
+  descripcion String
+  compradorId Int
+  Comprador   User   @relation(fields: [compradorId], references: [id])
+}
+
+model User {
+  id       Int       @id @default(autoincrement())
+  name     String
+  age      Int
+  email    String    @unique
+  products Product[]
+}
+```
+
+---
+
+## 7. Ejecutar la migración
+
+```bash
+npx prisma migrate dev --name init
+```
+
+Esto crea las tablas en PostgreSQL y genera el Prisma Client.
+
+---
+
+## 8. Crear el PrismaModule
+
+```bash
+nest g module prisma/prisma --no-spec
+nest g service prisma/prisma --no-spec
+```
+
+```typescript
+// src/prisma/prisma.service.ts
+import { Injectable, OnModuleInit } from '@nestjs/common';
+import { PrismaClient } from '@prisma/client';
+
+@Injectable()
+export class PrismaService extends PrismaClient implements OnModuleInit {
+  async onModuleInit() {
+    await this.$connect();
+  }
+}
+```
+
+```typescript
+// src/prisma/prisma.module.ts
+import { Global, Module } from '@nestjs/common';
+import { PrismaService } from './prisma.service';
+
+@Global()
+@Module({
+  providers: [PrismaService],
+  exports: [PrismaService],
+})
+export class PrismaModule {}
+```
+
+---
+
+## 9. Registrar PrismaModule en AppModule
+
+```typescript
+// src/app.module.ts
+import { Module } from '@nestjs/common';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { ProductsModule } from './products/products.module';
+import { UsuariosModule } from './usuarios/usuarios.module';
+import { PrismaModule } from './prisma/prisma.module';
+
+@Module({
+  imports: [ProductsModule, UsuariosModule, PrismaModule],
+  controllers: [AppController],
+  providers: [AppService],
+})
+export class AppModule {}
+```
+
+---
+
+## 10. Configurar los DTOs
+
+```typescript
+// src/usuarios/dto/create-usuario.dto.ts
+export class CreateUsuarioDto {
+  name: string;
+  age: number;
+  email: string;
+}
+```
+
+```typescript
+// src/usuarios/dto/update-usuario.dto.ts
+import { PartialType } from '@nestjs/mapped-types';
+import { CreateUsuarioDto } from './create-usuario.dto';
+
+export class UpdateUsuarioDto extends PartialType(CreateUsuarioDto) {}
+```
+
+```typescript
+// src/products/dto/create-product.dto.ts
+export class CreateProductDto {
+  name: string;
+  price: number;
+  descripcion: string;
+  compradorId: number;
+}
+```
+
+```typescript
+// src/products/dto/update-product.dto.ts
+import { PartialType } from '@nestjs/mapped-types';
+import { CreateProductDto } from './create-product.dto';
+
+export class UpdateProductDto extends PartialType(CreateProductDto) {}
+```
+
+---
+
+## 11. Implementar los servicios
+
+```typescript
+// src/usuarios/usuarios.service.ts
+import { Injectable } from '@nestjs/common';
+import { CreateUsuarioDto } from './dto/create-usuario.dto';
+import { UpdateUsuarioDto } from './dto/update-usuario.dto';
+import { PrismaService } from '../prisma/prisma.service';
+
+@Injectable()
+export class UsuariosService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  create(dto: CreateUsuarioDto) {
+    return this.prisma.user.create({ data: dto });
+  }
+
+  findAll() {
+    return this.prisma.user.findMany();
+  }
+
+  findOne(id: number) {
+    return this.prisma.user.findUnique({ where: { id } });
+  }
+
+  update(id: number, dto: UpdateUsuarioDto) {
+    return this.prisma.user.update({ where: { id }, data: dto });
+  }
+
+  remove(id: number) {
+    return this.prisma.user.delete({ where: { id } });
+  }
+}
+```
+
+```typescript
+// src/products/products.service.ts
+import { Injectable } from '@nestjs/common';
+import { CreateProductDto } from './dto/create-product.dto';
+import { UpdateProductDto } from './dto/update-product.dto';
+import { PrismaService } from '../prisma/prisma.service';
+
+@Injectable()
+export class ProductsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  create(dto: CreateProductDto) {
+    return this.prisma.product.create({
+      data: {
+        name: dto.name,
+        price: dto.price,
+        descripcion: dto.descripcion,
+        Comprador: {
+          connect: { id: dto.compradorId },
+        },
+      },
+    });
+  }
+
+  findAll() {
+    return this.prisma.product.findMany({ include: { Comprador: true } });
+  }
+
+  findOne(id: number) {
+    return this.prisma.product.findUnique({
+      where: { id },
+      include: { Comprador: true },
+    });
+  }
+
+  update(id: number, dto: UpdateProductDto) {
+    return this.prisma.product.update({ where: { id }, data: dto });
+  }
+
+  remove(id: number) {
+    return this.prisma.product.delete({ where: { id } });
+  }
+}
+```
+
+---
+
+## 12. Levantar el servidor
+
+```bash
+npm run start:dev
+```
+
+---
+
+## 13. Probar los endpoints
+
+### Usuarios
+
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| POST | `/usuarios` | Crear usuario |
+| GET | `/usuarios` | Listar usuarios |
+| GET | `/usuarios/:id` | Obtener usuario |
+| PATCH | `/usuarios/:id` | Actualizar usuario |
+| DELETE | `/usuarios/:id` | Eliminar usuario |
+
+**Body para crear usuario:**
+```json
+{
+  "name": "Kevin",
+  "age": 22,
+  "email": "kevin@gmail.com"
+}
+```
+
+### Products
+
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| POST | `/products` | Crear producto |
+| GET | `/products` | Listar productos |
+| GET | `/products/:id` | Obtener producto |
+| PATCH | `/products/:id` | Actualizar producto |
+| DELETE | `/products/:id` | Eliminar producto |
+
+**Body para crear producto:**
+```json
+{
+  "name": "Laptop",
+  "price": 999.99,
+  "descripcion": "Laptop gamer",
+  "compradorId": 1
+}
+```
+
+---
+
+## 14. Ver datos en Prisma Studio
+
+```bash
+npx prisma studio
+```
+
+Abre `http://localhost:5555` para visualizar las tablas.

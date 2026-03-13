@@ -1,6 +1,9 @@
-export interface user{
+import { Product } from "./product.interface";
+export interface User{
     id:number;
     name : string;
     age: number;
-    email:string
+    email:string;
+    Products?: Product[];
 }
+

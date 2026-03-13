@@ -1,36 +1,38 @@
 import { Injectable } from '@nestjs/common';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
-import { user } from '../interfaces/user.interface';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class UsuariosService {
-  private usuarios:user[]=[];
-  private id:number = 1;
-  create(dto: CreateUsuarioDto) {
-    const user = {id:this.id++,...dto};
-    this.usuarios.push(user);
-    return user;
+  constructor(private readonly prisma: PrismaService) {}
 
+  create(dto: CreateUsuarioDto) {
+    return this.prisma.user.create({
+      data: dto,
+    });
   }
 
   findAll() {
-    return this.usuarios;
+    return this.prisma.user.findMany();
   }
 
   findOne(id: number) {
-    return this.usuarios.find(user => user.id === id);
+    return this.prisma.user.findUnique({
+      where: { id },
+    });
   }
 
   update(id: number, dto: UpdateUsuarioDto) {
-
-    const index = this.usuarios.findIndex(user => user.id === id);
-    this.usuarios[index] = {...this.usuarios[index],...dto}
-    return this.usuarios[index];
+    return this.prisma.user.update({
+      where: { id },
+      data: dto,
+    });
   }
 
   remove(id: number) {
-    this.usuarios = this.usuarios.filter(user => user.id !== id);
-    return {delete:true};
+    return this.prisma.user.delete({
+      where: { id },
+    });
   }
 }
